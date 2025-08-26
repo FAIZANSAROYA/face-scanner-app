@@ -24,8 +24,6 @@ a:hover {
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
   min-height: 100vh;
 }
@@ -65,4 +63,84 @@ button:focus-visible {
   button {
     background-color: #f9f9f9;
   }
+}
+
+/* Layout for the face scanner */
+.page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.container {
+  width: 100%;
+  max-width: 880px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.title {
+  margin: 0;
+}
+
+.subtitle {
+  margin: 0 0 8px 0;
+  opacity: 0.8;
+  font-size: 0.95rem;
+}
+
+.viewer {
+  position: relative;
+  width: 100%;
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+}
+
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transform: scaleX(-1);
+}
+
+.controls {
+  display: flex;
+  gap: 12px;
+}
+
+.primary {
+  background: #0ea5e9;
+}
+
+.secondary {
+  background: #374151;
+}
+
+.danger {
+  background: #ef4444;
+}
+
+.status {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  text-align: center;
+  opacity: 0.95;
 }
