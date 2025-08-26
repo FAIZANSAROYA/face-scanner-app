@@ -31,6 +31,8 @@ function App() {
   const [lighting, setLighting] = useState('')
   const stableCounterRef = useRef(0)
   const [ready, setReady] = useState(false)
+  const [sourceType, setSourceType] = useState('camera') // 'camera' | 'file'
+  const fileUrlRef = useRef(null)
 
   const solutionPath = useMemo(
     () => 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh',
@@ -66,15 +68,29 @@ function App() {
     }
   }, [])
 
+  const unloadFileUrl = useCallback(() => {
+    const video = videoRef.current
+    if (video) {
+      video.pause()
+      video.removeAttribute('src')
+      video.load()
+    }
+    if (fileUrlRef.current) {
+      URL.revokeObjectURL(fileUrlRef.current)
+      fileUrlRef.current = null
+    }
+  }, [])
+
   const destroy = useCallback(async () => {
     cancelAnimationFrame(rafRef.current)
     stopCamera()
+    unloadFileUrl()
     if (detectorRef.current) {
       try { await detectorRef.current.dispose?.() } catch (_) {}
       detectorRef.current = null
     }
     setIsScanning(false)
-  }, [stopCamera])
+  }, [stopCamera, unloadFileUrl])
 
   useEffect(() => {
     return () => { destroy() }
@@ -107,6 +123,29 @@ function App() {
     offscreen.height = height
     setReady(true)
   }, [])
+
+  const initFromFile = useCallback(async (file) => {
+    const video = videoRef.current
+    stopCamera()
+    unloadFileUrl()
+    const url = URL.createObjectURL(file)
+    fileUrlRef.current = url
+    video.src = url
+    await new Promise((resolve) => {
+      video.onloadedmetadata = () => resolve()
+    })
+    await video.play()
+
+    const width = video.videoWidth
+    const height = video.videoHeight
+    const overlay = overlayRef.current
+    const offscreen = offscreenRef.current
+    overlay.width = width
+    overlay.height = height
+    offscreen.width = width
+    offscreen.height = height
+    setReady(true)
+  }, [stopCamera, unloadFileUrl])
 
   const drawOverlay = useCallback((keypoints, ctx) => {
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
@@ -302,7 +341,15 @@ function App() {
     setStatus('Initializing…')
     try {
       await setupBackend()
-      await initCamera()
+      if (sourceType === 'camera') {
+        await initCamera()
+      } else {
+        // If a file is selected and metadata loaded, video is already ready
+        if (!ready) {
+          setStatus('Select a video file first')
+          return
+        }
+      }
       await createFaceDetector()
       setIsScanning(true)
       setStatus('Camera ready')
@@ -312,7 +359,7 @@ function App() {
       setStatus('Could not access camera or initialize model')
       await destroy()
     }
-  }, [createFaceDetector, destroy, initCamera, loop, setupBackend])
+  }, [createFaceDetector, destroy, initCamera, loop, setupBackend, ready, sourceType])
 
   const stop = useCallback(async () => {
     await destroy()
@@ -338,6 +385,19 @@ function App() {
         </div>
 
         <div className="controls">
+          <input
+            type="file"
+            accept="video/*"
+            onChange={async (e) => {
+              const f = e.target.files?.[0]
+              if (f) {
+                setSourceType('file')
+                setStatus('Video loaded')
+                await initFromFile(f)
+              }
+            }}
+          />
+          <button onClick={async () => { setSourceType('camera'); setReady(false); await initCamera(); }} className="secondary">Use Camera</button>
           {!isScanning ? (
             <button onClick={start} className="primary">Start Scan</button>
           ) : (
